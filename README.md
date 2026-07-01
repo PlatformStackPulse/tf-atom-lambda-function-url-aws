@@ -3,9 +3,41 @@
 [![CI](https://github.com/PlatformStackPulse/tf-atom-lambda-function-url-aws/actions/workflows/ci.yml/badge.svg)](https://github.com/PlatformStackPulse/tf-atom-lambda-function-url-aws/actions/workflows/ci.yml)
 ![Terraform](https://img.shields.io/badge/terraform-%3E%3D1.6.0-blueviolet)
 
-## Purpose
+Terraform atom that creates an AWS Lambda Function URL — a dedicated HTTPS endpoint for invoking a Lambda function directly, without an API Gateway.
 
-Terraform atom: AWS Lambda Function URL - creates an HTTPS endpoint for a Lambda function.
+## Features
+
+- Provisions an `aws_lambda_function_url` for an existing Lambda function.
+- Configurable authorization (`NONE` for public, `AWS_IAM` for IAM-signed requests).
+- Optional target `qualifier` (alias or version) so the URL points at a specific function version.
+- Full CORS configuration (allowed origins, methods, headers, credentials, exposed headers, max age).
+- `enabled` toggle (via tf-label context) to create/destroy the endpoint without removing the block.
+- Standard tf-label context chaining (`namespace`, `stage`, `name`, tags, …) for consistent naming.
+
+## Usage
+
+```hcl
+module "lambda_function_url" {
+  source = "git::https://github.com/PlatformStackPulse/tf-atom-lambda-function-url-aws.git?ref=v1.0.0"
+
+  namespace = "eg"
+  stage     = "prod"
+  name      = "api"
+
+  function_name      = aws_lambda_function.api.function_name
+  authorization_type = "NONE"
+
+  cors_configuration = {
+    allow_origins = ["https://example.com"]
+    allow_methods = ["GET", "POST"]
+    max_age       = 300
+  }
+}
+
+output "url" {
+  value = module.lambda_function_url.function_url
+}
+```
 
 ## Module Documentation
 
@@ -69,3 +101,24 @@ Terraform atom: AWS Lambda Function URL - creates an HTTPS endpoint for a Lambda
 | <a name="output_function_url"></a> [function\_url](#output\_function\_url) | The URL of the Lambda function |
 | <a name="output_url_id"></a> [url\_id](#output\_url\_id) | Generated ID for the function URL |
 <!-- END_TF_DOCS -->
+
+## Tests
+
+Unit tests use a mock AWS provider (no real AWS calls) and assert on plan-known
+values only — the tf-label id, the resource count, and input pass-throughs.
+
+```bash
+# Unit tests (mock provider, no credentials required)
+terraform init -backend=false
+terraform test -test-directory=tests/unit
+
+# Integration tests (require real AWS credentials)
+terraform test -test-directory=tests/integration
+```
+
+Or via the Makefile:
+
+```bash
+make test            # unit tests
+make test-integration
+```
