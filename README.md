@@ -24,7 +24,7 @@ Terraform atom that creates an AWS Lambda Function URL — a dedicated HTTPS end
 
 ```hcl
 module "lambda_function_url" {
-  source = "git::https://github.com/PlatformStackPulse/tf-atom-lambda-function-url-aws.git?ref=v1.0.0"
+  source = "git::https://github.com/PlatformStackPulse/tf-atom-lambda-function-url-aws.git?ref=v1.1.0"
 
   namespace = "eg"
   stage     = "prod"
